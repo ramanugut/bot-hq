@@ -14,7 +14,7 @@
 // --still skips the render and screenshots one frame per theme (fast check).
 import fs from "node:fs";
 import path from "node:path";
-import { SKILL, chromePath, die, hf, logEvent, project, readJSON, run, sheet, writeBrandAssets } from "./lib.mjs";
+import { HEADLESS, SKILL, chromePath, die, hf, logEvent, project, readJSON, run, sheet, writeBrandAssets } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d);
@@ -98,7 +98,7 @@ for (const id of want) {
     items.push({ src: strip, label: `${meta.name} (live in this brand): ${meta.oneLiner}` });
   } else {
     const png = path.join(film, "still-1.png");
-    run(chromePath(), ["--headless", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1920,1080", "--virtual-time-budget=4000", `--screenshot=${png}`, `file://${path.join(film, "index.html")}`]);
+    run(chromePath(), [...HEADLESS, "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1920,1080", "--virtual-time-budget=4000", `--screenshot=${png}`, `file://${path.join(film, "index.html")}`]);
     items.push({ src: png, label: meta.name });
   }
   notes.push(`## ${meta.name} (\`${id}\`)\n\n${meta.oneLiner}\n\n- Best for: ${meta.bestFor}\n- Motion: ${meta.motion}\n- Sample: themes/${id}/sample.mp4 (${((Date.now() - t) / 1000).toFixed(0)}s to render)\n`);

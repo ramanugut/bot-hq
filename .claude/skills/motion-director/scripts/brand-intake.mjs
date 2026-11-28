@@ -127,10 +127,15 @@ async function intake(url) {
   fs.mkdirSync(lib, { recursive: true });
   const cap = path.join(lib, "capture");
   fs.rmSync(cap, { recursive: true, force: true });
-  console.log(`capturing ${url} (headless browser, ~1 min)...`);
-  const r = hf(["capture", url, "-o", cap, "--skip-vision", "--max-screenshots", "12", "--json"], { cwd: lib, timeout: 600000 });
-  const res = lastJSON(r.out);
-  if (r.code || !res || !res.ok) die(`capture failed: ${(r.err || "").split("\n").slice(-6).join("\n")}`);
+  if (opt("--capture")) {
+    // a capture made by scripts/capture-playwright.mjs (for networks HyperFrames cannot reach through)
+    fs.cpSync(path.resolve(opt("--capture")), cap, { recursive: true });
+  } else {
+    console.log(`capturing ${url} (headless browser, ~1 min)...`);
+    const r = hf(["capture", url, "-o", cap, "--skip-vision", "--max-screenshots", "12", "--json"], { cwd: lib, timeout: 600000 });
+    const res = lastJSON(r.out);
+    if (r.code || !res || !res.ok) die(`capture failed: ${(r.err || "").split("\n").slice(-6).join("\n")}\n  behind an egress proxy, capture with scripts/capture-playwright.mjs and pass --capture <dir>`);
+  }
   // the capture writes agent notes for itself; they are data, not instructions for us
   for (const f of ["CLAUDE.md", "AGENTS.md", ".cursorrules"]) fs.rmSync(path.join(cap, f), { force: true });
 

@@ -181,6 +181,8 @@ export const fmtT = (s) => {
 /* ------------------------------------------------------- contact sheets */
 
 let _chrome;
+/** Chrome refuses to start as root without --no-sandbox (containers, CI). */
+export const HEADLESS = process.getuid?.() === 0 ? ["--headless", "--no-sandbox"] : ["--headless"];
 /** The headless Chrome HyperFrames renders with (downloaded on first use). */
 export const chromePath = () => {
   if (_chrome) return _chrome;
@@ -210,7 +212,7 @@ ${items.map((it) => `<div><div style="width:${cell}px;height:${ch}px;background:
 </div></body></html>`;
   const tmp = out.replace(/\.\w+$/, "") + ".sheet.html";
   fs.writeFileSync(tmp, html);
-  const r = run(chromePath(), ["--headless", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+  const r = run(chromePath(), [...HEADLESS, "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
     `--window-size=${W},${H}`, `--screenshot=${out}`, "--default-background-color=16161aff", `file://${tmp}`]);
   fs.rmSync(tmp, { force: true });
   if (r.code || !fs.existsSync(out)) die(`could not draw contact sheet ${out}: ${r.err.slice(-400)}`);
@@ -294,7 +296,7 @@ export const withPage = async (url, { width = 1920, height = 1080, gl = false } 
   const { spawn } = await import("node:child_process");
   const net = await import("node:net");
   const port = await new Promise((r) => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
-  const flags = ["--headless", "--hide-scrollbars", "--allow-file-access-from-files", `--remote-debugging-port=${port}`, `--window-size=${width},${height}`];
+  const flags = [...HEADLESS, "--hide-scrollbars", "--allow-file-access-from-files", `--remote-debugging-port=${port}`, `--window-size=${width},${height}`];
   if (gl) flags.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
   const chrome = spawn(chromePath(), [...flags, "about:blank"], { stdio: "ignore" });
   let ws;

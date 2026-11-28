@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { chromePath, die } from "./lib.mjs";
+import { HEADLESS, chromePath, die } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
 const dir = path.resolve(argv.find((a) => !a.startsWith("--") && !/^[\d.]+$/.test(a)) || die("usage: frame-audit.mjs <dir>"));
@@ -27,7 +27,7 @@ const W = +(fs.readFileSync(html, "utf8").match(/data-width="(\d+)"/) || [0, 192
 const H = +(fs.readFileSync(html, "utf8").match(/data-height="(\d+)"/) || [0, 1080])[1];
 
 const port = await new Promise((r) => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
-const chrome = spawn(chromePath(), ["--headless", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", `--remote-debugging-port=${port}`, `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
+const chrome = spawn(chromePath(), [...HEADLESS, "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", `--remote-debugging-port=${port}`, `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
 const kill = () => { try { chrome.kill("SIGKILL"); } catch {} };
 process.on("exit", kill);
 let ws;
